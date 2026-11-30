@@ -1,22 +1,42 @@
 (function () {
   const KEY = "account-org-charts.v2";
   const STAGES = ["Not started", "Prospecting", "Discovery", "Qualified", "Proposal", "Negotiation", "Won", "On hold"];
-  const RELS = ["—", "Contacted", "Met", "Engaged", "Champion", "Blocker"];
-  const LABELS = { verified: "Verified", corrected: "Corrected", partial: "Partly verified", unverified: "Unverified", vacant: "Vacant / TBC" };
+  const RELS = ["Contacted", "Met", "Engaged", "Champion", "Blocker"];
+  const STATUS = { verified: "Verified", corrected: "Corrected", partial: "Partly verified", unverified: "Unverified", vacant: "Vacant / TBC" };
+  const POS = { leader: "Leader", sidekick: "Chief of staff", report: "Direct report", adjacent: "Influencer" };
   const uid = () => Math.random().toString(36).slice(2, 10);
+
+  // ---------- icons ----------
+  const P = {
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+    phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
+    link: '<path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/>',
+    edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/>',
+    x: '<path d="M18 6 6 18M6 6l12 12"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    slides: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
+    download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+    upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
+    logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+    left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>',
+    trash: '<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
+  };
+  const ic = n => `<svg class="i" viewBox="0 0 24 24">${P[n]}</svg>`;
 
   // ---------- data ----------
   function seedPeople(A) {
-    const P = (p, position) => ({
+    const mk = (p, position) => ({
       id: uid(), position, name: p.name || "", title: p.title || "", remit: p.remit || "",
       status: p.status || "unverified", evidence: p.evidence || "", isNew: !!p.isNew, highlight: !!p.highlight,
       email: p.email || "", phone: p.phone || "", linkedin: p.linkedin || "", rel: "—", note: "",
     });
     return [
-      ...(A.leader ? [P(A.leader, "leader")] : []),
-      ...(A.sidekick ? [P(A.sidekick, "sidekick")] : []),
-      ...(A.reports || []).map(p => P(p, "report")),
-      ...(A.adjacent || []).map(p => P(p, "adjacent")),
+      ...(A.leader ? [mk(A.leader, "leader")] : []),
+      ...(A.sidekick ? [mk(A.sidekick, "sidekick")] : []),
+      ...(A.reports || []).map(p => mk(p, "report")),
+      ...(A.adjacent || []).map(p => mk(p, "adjacent")),
     ];
   }
   function seedAccount(A) {
@@ -28,149 +48,217 @@
     };
   }
   function load() {
-    try {
-      const s = JSON.parse(localStorage.getItem(KEY));
-      if (s && Array.isArray(s.accounts)) return s;
-    } catch {}
+    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.accounts)) return s; } catch {}
     return { version: 2, accounts: ACCOUNTS.map(seedAccount) };
   }
   let state = load();
-  const save = () => {
-    localStorage.setItem(KEY, JSON.stringify(state));
-    const s = document.getElementById("savedFlag");
-    if (s) { s.classList.add("on"); clearTimeout(save.t); save.t = setTimeout(() => s.classList.remove("on"), 1200); }
-  };
-  save();
+  const persist = () => localStorage.setItem(KEY, JSON.stringify(state));
+  persist();
 
-  let current = location.hash.slice(1);
-  const cur = () => state.accounts.find(a => a.id === current) || state.accounts[0];
+  // ---------- ui state ----------
+  const ui = { acct: location.hash.slice(1), view: "chart", sel: null, q: "" };
+  const cur = () => state.accounts.find(a => a.id === ui.acct) || state.accounts[0];
+  const person = id => cur()?.people.find(p => p.id === id);
 
   // ---------- helpers ----------
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const safeUrl = u => { u = String(u || "").trim(); if (!u) return ""; if (!/^https?:\/\//i.test(u)) u = "https://" + u; return /^https?:\/\/[^\s"<>]+$/i.test(u) ? u : ""; };
-  const telHref = t => "tel:" + String(t).replace(/[^\d+]/g, "");
+  const tel = t => "tel:" + String(t).replace(/[^\d+]/g, "");
+  const relOf = p => (p.rel && p.rel !== "—" ? p.rel : "");
+  const statusLabel = s => `<span class="st-label"><span class="dot d-${s}"></span>${STATUS[s] || s}</span>`;
+  function toast(msg) {
+    const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("on");
+    clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 1400);
+  }
+  let saveT; const save = (quiet) => { persist(); if (!quiet) { clearTimeout(saveT); saveT = setTimeout(() => toast("Saved"), 400); } };
 
-  // ---------- render ----------
-  function renderTabs() {
+  // ---------- sidebar ----------
+  function renderSidebar() {
     const A = cur();
-    document.getElementById("tabs").innerHTML = state.accounts.map(a =>
-      `<button data-id="${esc(a.id)}" class="${a === A ? "active" : ""}">${esc(a.name)}<span class="stage-dot">${a.stage === "Not started" ? "" : esc(a.stage)}</span></button>`).join("");
+    document.getElementById("acctList").innerHTML = state.accounts.map(a =>
+      `<button class="acct-item ${a === A ? "active" : ""}" data-acct="${esc(a.id)}"><span class="nm">${esc(a.name)}</span><span class="st">${a.stage === "Not started" ? "" : esc(a.stage)}</span></button>`).join("");
+    document.getElementById("addAccountBtn").innerHTML = `${ic("plus")} New account`;
+    document.getElementById("sideFoot").innerHTML = `
+      <button class="side-btn" id="exportAllBtn">${ic("slides")} Export all to PowerPoint</button>
+      <button class="side-btn" id="backupBtn">${ic("download")} Download backup</button>
+      <button class="side-btn" id="restoreBtn">${ic("upload")} Restore backup</button>
+      <a class="side-btn" href="/logout">${ic("logout")} Sign out</a>`;
   }
 
-  function personCard(p, extraClass = "") {
-    const status = p.status || "unverified";
-    const li = safeUrl(p.linkedin);
-    const contacts = [
-      p.email && `<a href="mailto:${esc(p.email)}">✉ ${esc(p.email)}</a>`,
-      p.phone && `<a href="${esc(telHref(p.phone))}">☎ ${esc(p.phone)}</a>`,
-      li && `<a href="${esc(li)}" target="_blank" rel="noopener">in LinkedIn</a>`,
-    ].filter(Boolean).join("");
-    return `<div class="person s-${status} ${p.highlight ? "hl" : ""} ${extraClass}">
-      <button class="edit" data-edit="${p.id}" title="Edit">✎</button>
-      <div class="name">${esc(p.name)}
-        ${p.isNew ? `<span class="badge b-new">NEW</span>` : ""}
-        <span class="badge b-${status}" title="${esc(p.evidence)}">${LABELS[status] || status}</span>
+  // ---------- main ----------
+  function card(p, cls = "") {
+    const r = relOf(p);
+    const icons = [p.email && ic("mail"), p.phone && ic("phone"), p.linkedin && ic("link")].filter(Boolean).join("");
+    return `<button class="card ${cls} ${p.highlight ? "hl" : ""} ${p.status === "vacant" ? "vacant" : ""} ${ui.sel === p.id ? "sel" : ""}" data-person="${p.id}">
+      ${p.isNew ? `<span class="new">NEW</span>` : ""}
+      <span class="nm">${esc(p.name || "Unnamed")}<span class="dot d-${p.status}" title="${esc(STATUS[p.status])}"></span></span>
+      <span class="tt">${esc(p.title)}</span>
+      ${r || icons ? `<span class="ft">${r ? `<span class="rel ${r}">${r}</span>` : ""}${icons ? `<span class="ci">${icons}</span>` : ""}</span>` : ""}
+    </button>`;
+  }
+
+  function viewChart(A) {
+    const by = pos => A.people.filter(p => p.position === pos);
+    const leads = by("leader"), sides = by("sidekick"), reports = by("report"), adj = by("adjacent");
+    const top = [
+      ...(leads.length ? leads.map(p => card(p, "lead")) : [`<button class="add-card" data-add="leader" style="width:280px">${ic("plus")} Add leader</button>`]),
+      ...sides.flatMap(p => [`<span class="link"></span>`, card(p, "side")]),
+    ].join("");
+    return `
+      <div class="chart-top">${top}</div>
+      <div class="trunk"></div>
+      <div class="tier">
+        <div class="cards">${reports.map(p => card(p)).join("") || `<div class="empty">No direct reports yet.</div>`}</div>
       </div>
-      <div class="title">${esc(p.title)}</div>
-      ${p.remit ? `<div class="remit">${esc(p.remit)}</div>` : ""}
-      ${p.evidence ? `<div class="evidence">${esc(p.evidence)}</div>` : ""}
-      ${contacts ? `<div class="contacts">${contacts}</div>` : ""}
-      <div class="rel">
-        <select data-rel="${p.id}" data-v="${esc(p.rel || "—")}" title="Relationship">${RELS.map(r => `<option ${r === (p.rel || "—") ? "selected" : ""}>${r}</option>`).join("")}</select>
-        <input data-note="${p.id}" placeholder="Quick note…" value="${esc(p.note)}">
+      <div class="tier-actions"><button class="link-btn" data-add="report">${ic("plus")} Add direct report</button></div>
+      <div class="tier-head"><h3>Influencers &amp; adjacent <span class="count">${adj.length || ""}</span></h3><button class="link-btn" data-add="adjacent">${ic("plus")} Add</button></div>
+      <div class="cards">${adj.map(p => card(p)).join("") || `<div class="empty">None yet.</div>`}</div>
+      <div class="legend">
+        ${Object.keys(STATUS).map(s => statusLabel(s)).join("")}
+        <span class="st-label"><span style="width:3px;height:12px;background:var(--blue);display:inline-block"></span>Highlighted</span>
+      </div>`;
+  }
+
+  function viewPeople(A) {
+    const q = ui.q.trim().toLowerCase();
+    const order = { leader: 0, sidekick: 1, report: 2, adjacent: 3 };
+    const rows = A.people
+      .filter(p => !q || [p.name, p.title, p.email, p.remit].join(" ").toLowerCase().includes(q))
+      .sort((a, b) => order[a.position] - order[b.position]);
+    const li = p => safeUrl(p.linkedin);
+    return `
+      <div class="toolbar">
+        <label class="search">${ic("search")}<input id="q" placeholder="Search people" value="${esc(ui.q)}"></label>
+        <span style="flex:1"></span>
+        <button class="btn" data-add="report">${ic("plus")} Add person</button>
       </div>
-    </div>`;
+      <div class="table-wrap"><table>
+        <thead><tr><th>Name</th><th>Role on chart</th><th>Validation</th><th>Relationship</th><th>Email</th><th>Phone</th><th></th></tr></thead>
+        <tbody>${rows.map(p => `<tr data-person="${p.id}" class="${ui.sel === p.id ? "sel" : ""}">
+          <td><div class="p-name">${esc(p.name)}</div><div class="p-title">${esc(p.title)}</div></td>
+          <td class="c">${POS[p.position]}</td>
+          <td class="c">${statusLabel(p.status)}</td>
+          <td class="c">${relOf(p) ? `<span class="rel ${relOf(p)}">${relOf(p)}</span>` : `<span class="none">—</span>`}</td>
+          <td class="c">${p.email ? `<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>` : `<span class="none">—</span>`}</td>
+          <td class="c">${p.phone ? `<a href="${esc(tel(p.phone))}">${esc(p.phone)}</a>` : `<span class="none">—</span>`}</td>
+          <td class="c">${li(p) ? `<a href="${esc(li(p))}" target="_blank" rel="noopener" title="LinkedIn">${ic("link")}</a>` : ""}</td>
+        </tr>`).join("") || `<tr><td colspan="7" class="empty">No matches.</td></tr>`}</tbody>
+      </table></div>`;
+  }
+
+  function viewNotes(A) {
+    const list = (arr, tag) => arr.length ? `<${tag}>${arr.map(x => `<li>${esc(x)}</li>`).join("")}</${tag}>` : `<div class="empty">Nothing yet.</div>`;
+    return `
+      <div class="notes-grid">
+        <div>
+          <div class="composer">
+            <textarea id="noteText" placeholder="Log a meeting, call or update…"></textarea>
+            <div class="bar"><span>Ctrl/⌘ + Enter to add</span><button class="btn primary" id="addNote">Add note</button></div>
+          </div>
+          ${A.log.length ? `<ul class="timeline">${A.log.map((n, i) => `<li>
+            <div class="when"><span>${esc(new Date(n.at).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }))}</span><button class="del" data-del="${i}" title="Delete">${ic("trash")}</button></div>
+            <div class="what">${esc(n.text)}</div></li>`).join("")}</ul>` : `<p class="empty" style="margin-top:18px">No notes yet. Your history with this account will show here.</p>`}
+        </div>
+        <div>
+          <div class="panel"><h4>Entry plan <button class="link-btn" data-settings>Edit</button></h4>${list(A.entryOrder, "ol")}</div>
+          <div class="panel"><h4>Open questions <button class="link-btn" data-settings>Edit</button></h4>${list(A.validationNotes, "ul")}</div>
+        </div>
+      </div>`;
   }
 
   function render() {
+    renderSidebar();
     const A = cur();
-    if (!A) { document.getElementById("app").innerHTML = `<p class="empty">No accounts yet – click “+ Account”.</p>`; renderTabs(); return; }
-    current = A.id;
-    renderTabs();
-    const by = pos => A.people.filter(p => p.position === pos);
-    const counts = {};
-    A.people.forEach(p => counts[p.status] = (counts[p.status] || 0) + 1);
-    const list = arr => arr.length ? arr.map(x => `<li>${esc(x)}</li>`).join("") : `<li class="empty">None</li>`;
-
-    document.getElementById("app").innerHTML = `
-      <div class="layout">
-        <section>
-          <div class="toolbar">
-            <div class="meta">${esc(A.asOf)}${A.source ? ` · Source: ${esc(A.source)}` : ""}</div>
-            <button class="btn2" data-add="report">+ Add person</button>
-            <button class="btn2" id="acctSettings">Account settings</button>
-            <button class="btn2 blue" id="exportOne">Export to PowerPoint</button>
-          </div>
-          <div class="legend">${Object.keys(LABELS).filter(k => counts[k]).map(k => `<span class="badge b-${k}">${LABELS[k]} · ${counts[k]}</span>`).join("")}</div>
-          <div class="top">
-            ${by("leader").map(p => personCard(p)).join("") || `<button class="addcard" data-add="leader" style="width:340px">+ Add leader</button>`}
-            ${by("sidekick").map(p => personCard(p, "side")).join("")}
-          </div>
-          <div class="grid">${by("report").map(p => personCard(p)).join("")}<button class="addcard" data-add="report">+ Add direct report</button></div>
-          <h3 class="section">Adjacent executives &amp; influencers</h3>
-          <div class="grid" style="border-top:0;padding-top:0">${by("adjacent").map(p => personCard(p)).join("")}<button class="addcard" data-add="adjacent">+ Add influencer</button></div>
-          <div class="boxes">
-            <div class="panel"><h2>Suggested entry order</h2><ol>${list(A.entryOrder)}</ol></div>
-            <div class="panel warn"><h2>Still to validate</h2><ul>${list(A.validationNotes)}</ul></div>
-          </div>
-        </section>
-        <aside class="side-panel">
-          <div class="panel">
-            <h2>Where we're up to <span class="saved" id="savedFlag">Saved</span></h2>
-            <label for="stage">Stage</label>
-            <select id="stage">${STAGES.map(s => `<option ${s === A.stage ? "selected" : ""}>${s}</option>`).join("")}</select>
-            <label for="next">Next step</label>
-            <input id="next" placeholder="e.g. Intro meeting with the CIO" value="${esc(A.next)}">
-          </div>
-          <div class="panel">
-            <h2>Notes</h2>
-            <textarea id="noteText" placeholder="What happened? (Ctrl/⌘+Enter to add)"></textarea>
-            <button class="primary" id="addNote">Add note</button>
-            <ul class="log">${A.log.length ? A.log.map((n, i) => `<li><div class="d">${esc(new Date(n.at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }))}</div><div class="t">${esc(n.text)}</div><button class="x" data-i="${i}" title="Delete note">×</button></li>`).join("") : `<li class="empty">No notes yet.</li>`}</ul>
-          </div>
-        </aside>
+    const app = document.getElementById("app");
+    if (!A) { app.innerHTML = `<p class="empty">No accounts. Use “New account” to add one.</p>`; return; }
+    ui.acct = A.id;
+    const n = A.people.length;
+    app.innerHTML = `
+      <div class="head">
+        <div class="grow"><h1>${esc(A.name)}</h1><div class="sub">${[A.asOf, A.source].filter(Boolean).map(esc).join(" · ")}</div></div>
+        <div class="actions">
+          <button class="btn ghost" data-settings>${ic("settings")} Settings</button>
+          <button class="btn primary" id="exportOne">${ic("slides")} Export slide</button>
+        </div>
       </div>
-      <div class="foot">Everything you add or edit (people, contact details, notes) is saved in this browser only. Use <b>Backup</b> regularly to keep a copy or move it to another device, and <b>Restore</b> to load it back. The PowerPoint export includes the leader, chief of staff and direct reports; contact details go in the speaker notes.</div>`;
+      <div class="status-bar">
+        <div class="field"><label for="stage">Stage</label><select id="stage" class="bare">${STAGES.map(s => `<option ${s === A.stage ? "selected" : ""}>${s}</option>`).join("")}</select></div>
+        <div class="field next"><label for="next">Next step</label><input id="next" class="bare" placeholder="What's the next move?" value="${esc(A.next)}"></div>
+        <div class="field"><label>Last note</label><span style="font-weight:500">${A.log[0] ? esc(new Date(A.log[0].at).toLocaleDateString(undefined, { day: "numeric", month: "short" })) : `<span style="color:var(--faint);font-weight:400">None</span>`}</span></div>
+      </div>
+      <div class="tabs">
+        <button data-view="chart" class="${ui.view === "chart" ? "on" : ""}">Org chart</button>
+        <button data-view="people" class="${ui.view === "people" ? "on" : ""}">People <span class="count">${n}</span></button>
+        <button data-view="notes" class="${ui.view === "notes" ? "on" : ""}">Notes <span class="count">${A.log.length || ""}</span></button>
+      </div>
+      <div class="view">${ui.view === "people" ? viewPeople(A) : ui.view === "notes" ? viewNotes(A) : viewChart(A)}</div>`;
+    renderDrawer();
   }
+
+  // ---------- drawer ----------
+  function renderDrawer() {
+    const d = document.getElementById("drawer"), p = ui.sel && person(ui.sel);
+    document.getElementById("scrim").classList.toggle("on", !!p);
+    d.classList.toggle("open", !!p);
+    if (!p) return;
+    const li = safeUrl(p.linkedin);
+    const contacts = [
+      p.email && `${ic("mail")}<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>`,
+      p.phone && `${ic("phone")}<a href="${esc(tel(p.phone))}">${esc(p.phone)}</a>`,
+      li && `${ic("link")}<a href="${esc(li)}" target="_blank" rel="noopener">LinkedIn profile</a>`,
+    ].filter(Boolean);
+    d.innerHTML = `
+      <div class="dr-head">
+        <div class="dr-top">
+          <span style="font-size:12px;color:var(--muted)">${POS[p.position]}${p.isNew ? ` · <span style="color:var(--blue);font-weight:600">New in role</span>` : ""}</span>
+          <span><button class="btn ghost icon" id="drEdit" title="Edit">${ic("edit")}</button><button class="btn ghost icon" id="drClose" title="Close">${ic("x")}</button></span>
+        </div>
+        <h2>${esc(p.name || "Unnamed")}</h2><div class="t">${esc(p.title)}</div>
+      </div>
+      <div class="dr-body">
+        <div class="sec"><h5>Relationship</h5>
+          <div class="seg">${RELS.map(r => `<button class="${r} ${p.rel === r ? "on" : ""}" data-rel="${r}">${r}</button>`).join("")}</div>
+          <textarea class="note-area" id="pNote" placeholder="Notes on this person…">${esc(p.note)}</textarea>
+        </div>
+        <div class="sec"><h5>Contact</h5>
+          ${contacts.length ? `<div class="kv">${contacts.join("")}</div>` : `<button class="btn" id="drAddContact">${ic("plus")} Add contact details</button>`}
+        </div>
+        ${p.remit ? `<div class="sec"><h5>Remit</h5><div class="prose">${esc(p.remit)}</div></div>` : ""}
+        <div class="sec"><h5>Validation</h5><div class="prose">${statusLabel(p.status)}${p.evidence ? `<div class="ev">${esc(p.evidence)}</div>` : ""}</div></div>
+      </div>`;
+  }
+  const select = id => { ui.sel = id; render(); };
 
   // ---------- person dialog ----------
   const pDlg = document.getElementById("personDlg"), pForm = document.getElementById("personForm");
-  let editing = null; // {person, isNew}
-  function openPerson(person, isNewPerson) {
-    editing = { person, isNewPerson };
-    document.getElementById("personDlgTitle").textContent = isNewPerson ? "Add person" : "Edit person";
-    for (const el of pForm.elements) {
-      if (!el.name) continue;
-      if (el.type === "checkbox") el.checked = !!person[el.name]; else el.value = person[el.name] ?? "";
-    }
-    document.getElementById("delPerson").style.display = isNewPerson ? "none" : "";
-    document.getElementById("moveUp").style.display = document.getElementById("moveDown").style.display = isNewPerson ? "none" : "";
-    pDlg.showModal();
-    pForm.elements.name.focus();
+  document.getElementById("moveUp").innerHTML = ic("left");
+  document.getElementById("moveDown").innerHTML = ic("right");
+  let editing = null;
+  function openPerson(p, isNew) {
+    editing = { p, isNew };
+    document.getElementById("personDlgTitle").textContent = isNew ? "Add person" : "Edit person";
+    for (const el of pForm.elements) if (el.name) el.type === "checkbox" ? (el.checked = !!p[el.name]) : (el.value = p[el.name] ?? "");
+    for (const id of ["delPerson", "moveUp", "moveDown"]) document.getElementById(id).style.display = isNew ? "none" : "";
+    pDlg.showModal(); pForm.elements.name.focus();
   }
+  const blank = position => ({ id: uid(), position, name: "", title: "", remit: "", status: "unverified", evidence: "", isNew: false, highlight: false, email: "", phone: "", linkedin: "", rel: "—", note: "" });
   pForm.addEventListener("submit", () => {
-    const A = cur(), p = editing.person;
-    for (const el of pForm.elements) {
-      if (!el.name) continue;
-      p[el.name] = el.type === "checkbox" ? el.checked : el.value.trim();
-    }
-    if (editing.isNewPerson) A.people.push(p);
+    const p = editing.p;
+    for (const el of pForm.elements) if (el.name) p[el.name] = el.type === "checkbox" ? el.checked : el.value.trim();
+    if (editing.isNew) { cur().people.push(p); ui.sel = p.id; }
     save(); render();
   });
   document.getElementById("cancelPerson").onclick = () => pDlg.close();
   document.getElementById("delPerson").onclick = () => {
-    const A = cur();
-    if (!confirm(`Remove ${editing.person.name} from ${A.name}?`)) return;
-    A.people = A.people.filter(x => x !== editing.person); save(); pDlg.close(); render();
+    if (!confirm(`Remove ${editing.p.name} from ${cur().name}?`)) return;
+    cur().people = cur().people.filter(x => x !== editing.p); if (ui.sel === editing.p.id) ui.sel = null;
+    save(); pDlg.close(); render();
   };
   function move(dir) {
-    const A = cur(), p = editing.person;
-    const same = A.people.filter(x => x.position === p.position);
-    const j = same.indexOf(p) + dir;
+    const A = cur(), p = editing.p, same = A.people.filter(x => x.position === p.position), j = same.indexOf(p) + dir;
     if (j < 0 || j >= same.length) return;
     const a = A.people.indexOf(p), b = A.people.indexOf(same[j]);
-    [A.people[a], A.people[b]] = [A.people[b], A.people[a]];
-    save(); render();
+    [A.people[a], A.people[b]] = [A.people[b], A.people[a]]; save(true); render();
   }
   document.getElementById("moveUp").onclick = () => move(-1);
   document.getElementById("moveDown").onclick = () => move(1);
@@ -178,102 +266,97 @@
   // ---------- account dialog ----------
   const aDlg = document.getElementById("acctDlg"), aForm = document.getElementById("acctForm");
   function openAccount() {
-    const A = cur();
-    aForm.elements.name.value = A.name;
-    aForm.elements.slideTitle.value = A.slideTitle || "";
-    aForm.elements.supportBox.value = A.supportBox || "";
-    aForm.elements.footer.value = A.footer || "";
-    aForm.elements.entryOrder.value = A.entryOrder.join("\n");
-    aForm.elements.validationNotes.value = A.validationNotes.join("\n");
+    const A = cur(), f = aForm.elements;
+    f.name.value = A.name; f.slideTitle.value = A.slideTitle || ""; f.supportBox.value = A.supportBox || ""; f.footer.value = A.footer || "";
+    f.entryOrder.value = A.entryOrder.join("\n"); f.validationNotes.value = A.validationNotes.join("\n");
     document.getElementById("resetAcct").style.display = ACCOUNTS.some(x => x.id === A.id) ? "" : "none";
     aDlg.showModal();
   }
   aForm.addEventListener("submit", () => {
     const A = cur(), f = aForm.elements, lines = v => v.split("\n").map(s => s.trim()).filter(Boolean);
-    A.name = f.name.value.trim() || A.name;
-    A.slideTitle = f.slideTitle.value.trim();
-    A.supportBox = f.supportBox.value.trim();
-    A.footer = f.footer.value.trim();
-    A.entryOrder = lines(f.entryOrder.value);
-    A.validationNotes = lines(f.validationNotes.value);
+    A.name = f.name.value.trim() || A.name; A.slideTitle = f.slideTitle.value.trim(); A.supportBox = f.supportBox.value.trim(); A.footer = f.footer.value.trim();
+    A.entryOrder = lines(f.entryOrder.value); A.validationNotes = lines(f.validationNotes.value);
     save(); render();
   });
   document.getElementById("cancelAcct").onclick = () => aDlg.close();
   document.getElementById("delAcct").onclick = () => {
     const A = cur();
-    if (!confirm(`Delete the ${A.name} account, including all its people and notes? (Make a Backup first if unsure.)`)) return;
-    state.accounts = state.accounts.filter(a => a !== A); current = state.accounts[0]?.id;
+    if (!confirm(`Delete ${A.name} with all its people and notes? Download a backup first if unsure.`)) return;
+    state.accounts = state.accounts.filter(a => a !== A); ui.acct = state.accounts[0]?.id; ui.sel = null;
     save(); aDlg.close(); render();
   };
   document.getElementById("resetAcct").onclick = () => {
     const A = cur();
-    if (!confirm(`Replace ${A.name}'s people with the original validated list? Your edits, contacts and per-person notes for this account will be lost. Account notes are kept.`)) return;
-    A.people = seedPeople(ACCOUNTS.find(x => x.id === A.id)); save(); aDlg.close(); render();
+    if (!confirm(`Replace ${A.name}'s people with the original validated list? Edits, contact details and per-person notes for this account will be lost. Account notes are kept.`)) return;
+    A.people = seedPeople(ACCOUNTS.find(x => x.id === A.id)); ui.sel = null; save(); aDlg.close(); render();
   };
 
-  // ---------- events ----------
-  document.getElementById("tabs").addEventListener("click", e => {
-    const b = e.target.closest("button[data-id]"); if (!b) return;
-    current = b.dataset.id; history.replaceState(null, "", "#" + current); render();
-  });
-  const app = document.getElementById("app");
-  app.addEventListener("change", e => {
-    const A = cur(), t = e.target;
-    if (t.id === "stage") { A.stage = t.value; save(); renderTabs(); }
-    else if (t.dataset.rel) { const p = A.people.find(x => x.id === t.dataset.rel); p.rel = t.value; t.dataset.v = t.value; save(); }
-  });
-  app.addEventListener("input", e => {
-    const A = cur(), t = e.target;
-    if (t.id === "next") { A.next = t.value; save(); }
-    else if (t.dataset.note) { A.people.find(x => x.id === t.dataset.note).note = t.value; save(); }
-  });
-  function addNote() {
-    const ta = document.getElementById("noteText"); const text = ta.value.trim(); if (!text) return;
-    cur().log.unshift({ at: new Date().toISOString(), text }); save(); render();
-  }
-  app.addEventListener("click", e => {
-    const t = e.target;
-    if (t.id === "addNote") return addNote();
-    if (t.id === "acctSettings") return openAccount();
-    if (t.id === "exportOne") return doExport([cur()]);
-    const ed = t.closest("[data-edit]");
-    if (ed) return openPerson(cur().people.find(p => p.id === ed.dataset.edit), false);
-    const add = t.closest("[data-add]");
-    if (add) return openPerson({ id: uid(), position: add.dataset.add, name: "", title: "", remit: "", status: "unverified", evidence: "", isNew: false, highlight: false, email: "", phone: "", linkedin: "", rel: "—", note: "" }, true);
-    const x = t.closest(".log .x");
-    if (x && confirm("Delete this note?")) { cur().log.splice(+x.dataset.i, 1); save(); render(); }
-  });
-  app.addEventListener("keydown", e => { if (e.target.id === "noteText" && e.key === "Enter" && (e.ctrlKey || e.metaKey)) addNote(); });
-
-  document.getElementById("addAccountBtn").onclick = () => {
-    const name = prompt("Account name?"); if (!name || !name.trim()) return;
-    const A = seedAccount({ id: uid(), name: name.trim(), supportBox: "Gartner Support", footer: "RESTRICTED", leader: { name: "TBD", title: "CIO", status: "vacant" } });
-    state.accounts.push(A); current = A.id; history.replaceState(null, "", "#" + current); save(); render();
-  };
-
+  // ---------- export / backup ----------
   async function doExport(accts) {
     const date = new Date().toISOString().slice(0, 10);
-    const name = accts.length === 1 ? `${accts[0].name} Technology Org Chart ${date}.pptx` : `Account Org Charts ${date}.pptx`;
-    try { await exportOrgChartPptx(accts, name.replace(/[\\/:*?"<>|]/g, "")); }
-    catch (err) { alert("PowerPoint export failed: " + err.message); }
+    const name = (accts.length === 1 ? `${accts[0].name} Technology Org Chart ${date}.pptx` : `Account Org Charts ${date}.pptx`).replace(/[\\/:*?"<>|]/g, "");
+    try { await exportOrgChartPptx(accts, name); toast("Slide downloaded"); } catch (err) { alert("PowerPoint export failed: " + err.message); }
   }
-  document.getElementById("exportAllBtn").onclick = () => doExport(state.accounts);
-
-  document.getElementById("exportBtn").onclick = () => {
+  function backup() {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
     a.download = `account-org-charts-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
-  };
+  }
   document.getElementById("importFile").onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     try {
       const data = JSON.parse(await f.text());
       if (!data || !Array.isArray(data.accounts)) throw 0;
-      if (!confirm("Replace everything in this browser with the backup file?")) return;
-      state = data; current = state.accounts[0]?.id; save(); render();
+      if (!confirm("Replace everything in this browser with the backup?")) return;
+      state = data; ui.acct = state.accounts[0]?.id; ui.sel = null; save(); render();
     } catch { alert("That file isn't a valid backup."); }
     e.target.value = "";
   };
+
+  // ---------- events ----------
+  function addNote() {
+    const ta = document.getElementById("noteText"), text = ta.value.trim(); if (!text) return;
+    cur().log.unshift({ at: new Date().toISOString(), text }); save(); render();
+  }
+  document.addEventListener("click", e => {
+    const t = e.target, c = s => t.closest(s);
+    let el;
+    if ((el = c("[data-acct]"))) { ui.acct = el.dataset.acct; ui.sel = null; ui.q = ""; history.replaceState(null, "", "#" + ui.acct); return render(); }
+    if ((el = c("[data-view]"))) { ui.view = el.dataset.view; return render(); }
+    if ((el = c("[data-person]"))) return select(ui.sel === el.dataset.person ? null : el.dataset.person);
+    if ((el = c("[data-add]"))) return openPerson(blank(el.dataset.add), true);
+    if ((el = c("[data-rel]"))) { const p = person(ui.sel); p.rel = p.rel === el.dataset.rel ? "—" : el.dataset.rel; save(); return render(); }
+    if ((el = c("[data-del]"))) { if (confirm("Delete this note?")) { cur().log.splice(+el.dataset.del, 1); save(); render(); } return; }
+    if (c("[data-settings]")) return openAccount();
+    if (c("#drEdit") || c("#drAddContact")) return openPerson(person(ui.sel), false);
+    if (c("#drClose") || t.id === "scrim") return select(null);
+    if (c("#exportOne")) return doExport([cur()]);
+    if (c("#exportAllBtn")) return doExport(state.accounts);
+    if (c("#backupBtn")) return backup();
+    if (c("#restoreBtn")) return document.getElementById("importFile").click();
+    if (c("#addNote")) return addNote();
+    if (c("#addAccountBtn")) {
+      const name = prompt("Account name"); if (!name || !name.trim()) return;
+      const A = seedAccount({ id: uid(), name: name.trim(), supportBox: "Gartner Support", footer: "RESTRICTED", leader: { name: "TBD", title: "CIO", status: "vacant" } });
+      state.accounts.push(A); ui.acct = A.id; ui.sel = null; history.replaceState(null, "", "#" + A.id); save(); render();
+    }
+  });
+  document.addEventListener("change", e => {
+    if (e.target.id === "stage") { cur().stage = e.target.value; save(); renderSidebar(); }
+  });
+  document.addEventListener("input", e => {
+    const t = e.target;
+    if (t.id === "next") { cur().next = t.value; save(); }
+    else if (t.id === "pNote") { person(ui.sel).note = t.value; save(); }
+    else if (t.id === "q") {
+      ui.q = t.value; const pos = t.selectionStart; render();
+      const q = document.getElementById("q"); q.focus(); q.setSelectionRange(pos, pos);
+    }
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && ui.sel && !document.querySelector("dialog[open]")) select(null);
+    if (e.target.id === "noteText" && e.key === "Enter" && (e.ctrlKey || e.metaKey)) addNote();
+  });
 
   render();
 })();
