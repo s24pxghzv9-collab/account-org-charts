@@ -48,7 +48,15 @@
     };
   }
   function load() {
-    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.accounts)) return s; } catch {}
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY));
+      if (s && Array.isArray(s.accounts)) {
+        // add any newly published default accounts the user doesn't have yet (and hasn't deleted)
+        const have = new Set(s.accounts.map(a => a.id)), gone = new Set(s.deletedSeeds || []);
+        ACCOUNTS.filter(a => !have.has(a.id) && !gone.has(a.id)).forEach(a => s.accounts.push(seedAccount(a)));
+        return s;
+      }
+    } catch {}
     return { version: 2, accounts: ACCOUNTS.map(seedAccount) };
   }
   let state = load();
@@ -282,6 +290,7 @@
   document.getElementById("delAcct").onclick = () => {
     const A = cur();
     if (!confirm(`Delete ${A.name} with all its people and notes? Download a backup first if unsure.`)) return;
+    if (ACCOUNTS.some(x => x.id === A.id)) (state.deletedSeeds ||= []).push(A.id);
     state.accounts = state.accounts.filter(a => a !== A); ui.acct = state.accounts[0]?.id; ui.sel = null;
     save(); aDlg.close(); render();
   };
