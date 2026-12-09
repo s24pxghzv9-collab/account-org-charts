@@ -30,7 +30,11 @@
   .brand .mark { width: 26px; height: 26px; border-radius: 6px; background: var(--navy); display: grid; place-items: center; color: #fff; }
   .brand .mark svg { width: 15px; height: 15px; }
   .side-label { padding: 14px 18px 6px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
-  .acct-list { flex: 1; overflow-y: auto; padding: 0 10px; }
+  .side-scroll { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 10px; }
+  .acct-list { padding: 0 10px; }
+  .side-label.camp-label { margin-top: 14px; }
+  .sw { width: 8px; height: 8px; border-radius: 2px; flex: none; box-shadow: inset 0 0 0 8px currentColor; }
+  .sw-all { color: var(--faint); }
   .acct-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 0; background: none; border-radius: 6px; text-align: left; color: var(--ink-2); }
   .acct-item:hover { background: var(--hover); }
   .acct-item.active { background: #fff; color: var(--ink); box-shadow: var(--shadow), 0 0 0 1px var(--line); }
@@ -213,6 +217,39 @@
   .dlg-actions { display: flex; gap: 8px; margin-top: 22px; align-items: center; flex-wrap: wrap; }
   .dlg-actions .spacer { flex: 1; }
 
+  /* ---------- campaigns ---------- */
+  .dms { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+  .dm { display: inline-flex; align-items: center; height: 19px; padding: 0 6px; border-radius: 4px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .dm-cio { background: #eef0f6; color: var(--navy); }
+  .dm-ciso { background: #fef2f2; color: #b91c1c; }
+  .dm-data { background: #f5f3ff; color: #6d28d9; }
+  .dm-ea { background: #ecfeff; color: #0e7490; }
+  .dm-io { background: #fff7ed; color: #c2410c; }
+  .sw.dm-cio { color: var(--navy); } .sw.dm-ciso { color: #dc2626; } .sw.dm-data { color: #7c3aed; } .sw.dm-ea { color: #0891b2; } .sw.dm-io { color: #ea580c; }
+  .eyebrow { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); margin-bottom: 4px; }
+  .camp-grid { display: grid; grid-template-columns: minmax(0, 1fr) 248px; gap: 28px; align-items: start; margin-top: 22px; }
+  .camp-acct + .camp-acct { margin-top: 26px; }
+  .camp-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .camp-head h3 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+  .camp-head .count { color: var(--faint); font-size: 12.5px; }
+  .camp-head .stage { font-size: 11.5px; color: var(--muted); background: var(--hover); border-radius: 4px; padding: 1px 7px; }
+  .camp-table { table-layout: fixed; min-width: 760px; }
+  .camp-table td.c { overflow: hidden; text-overflow: ellipsis; }
+  .camp-empty { margin-top: 22px; font-size: 13px; color: var(--muted); }
+  .link-btn.inline { font-size: 13px; color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+  .rail { position: sticky; top: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 4px 16px 14px; }
+  .rail-sec { padding: 12px 0; border-bottom: 1px solid var(--line-2); }
+  .rail-sec h5 { margin: 0 0 6px; font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); }
+  .chk-row { display: flex; align-items: center; gap: 9px; padding: 4px 0; font-size: 13.5px; color: var(--ink-2); cursor: pointer; }
+  .chk-row input { margin: 0; accent-color: var(--navy); }
+  .chk-row .n { margin-left: auto; color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .rail .btn { width: 100%; justify-content: center; }
+  .rail .btn + .btn { margin-top: 8px; }
+  .rail .clear { display: block; margin: 10px auto 0; }
+  .rail .hint { margin: 12px 0 0; font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .dm-note { font-size: 12px; color: var(--muted); margin-top: 9px; }
+  .dm-note .link-btn { text-decoration: underline; text-underline-offset: 2px; }
+
   .toast { position: fixed; bottom: 18px; left: 50%; transform: translate(-50%, 10px); background: var(--ink); color: #fff; font-size: 12.5px; padding: 7px 12px; border-radius: 7px; opacity: 0; transition: opacity .15s, transform .15s; pointer-events: none; z-index: 50; }
   .toast.on { opacity: 1; transform: translate(-50%, 0); }
 
@@ -220,7 +257,12 @@
     .shell { grid-template-columns: minmax(0, 1fr); height: auto; }
     .sidebar, .main { min-width: 0; }
     .sidebar { border-right: 0; border-bottom: 1px solid var(--line); }
+    .side-scroll { overflow: visible; padding-bottom: 0; }
     .acct-list { display: flex; overflow-x: auto; padding-bottom: 8px; }
+    .camp-grid { grid-template-columns: minmax(0, 1fr); }
+    .rail { position: static; order: -1; }
+    .rail-sec:nth-child(-n+2) { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
+    .rail-sec:nth-child(-n+2) h5 { grid-column: 1 / -1; }
     .acct-item { width: auto; }
     .side-foot, .side-label, .new-acct { display: none; }
     .content { padding: 20px 18px 48px; }
@@ -241,9 +283,13 @@
 <div class="shell">
   <aside class="sidebar">
     <div class="brand"><span class="mark"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2"/></svg></span>Account Org Charts</div>
-    <div class="side-label">Accounts</div>
-    <nav class="acct-list" id="acctList"></nav>
-    <button class="side-btn new-acct" id="addAccountBtn"></button>
+    <div class="side-scroll">
+      <div class="side-label">Accounts</div>
+      <nav class="acct-list" id="acctList"></nav>
+      <button class="side-btn new-acct" id="addAccountBtn"></button>
+      <div class="side-label camp-label">Campaigns</div>
+      <nav class="acct-list camp-list" id="campList"></nav>
+    </div>
     <div class="side-foot" id="sideFoot"></div>
   </aside>
   <div class="main"><div class="content" id="app"></div></div>
