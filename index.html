@@ -213,6 +213,7 @@
   .fgrid label.chk { flex-direction: row; align-items: center; gap: 8px; font-weight: 400; font-size: 13.5px; }
   .fgrid input:not([type=checkbox]), .fgrid select, .fgrid textarea { height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; outline: none; background: #fff; font-size: 13.5px; }
   .fgrid textarea { height: auto; min-height: 72px; padding: 8px 10px; resize: vertical; }
+  .fgrid .hint-text { margin: -4px 0 0; font-size: 12px; color: var(--muted); }
   .fgrid .sep { grid-column: 1 / -1; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); font-weight: 600; margin-top: 6px; }
   .dlg-actions { display: flex; gap: 8px; margin-top: 22px; align-items: center; flex-wrap: wrap; }
   .dlg-actions .spacer { flex: 1; }
@@ -225,6 +226,9 @@
   .dm-data { background: #f5f3ff; color: #6d28d9; }
   .dm-ea { background: #ecfeff; color: #0e7490; }
   .dm-io { background: #fff7ed; color: #c2410c; }
+  .dm-c0 { background: #f0fdf4; color: #15803d; } .dm-c1 { background: #fdf2f8; color: #be185d; } .dm-c2 { background: #eef2ff; color: #4338ca; } .dm-c3 { background: #f1f5f9; color: #334155; } .dm-c4 { background: #f7fee7; color: #4d7c0f; }
+  .sw.dm-c0 { color: #16a34a; } .sw.dm-c1 { color: #db2777; } .sw.dm-c2 { color: #4f46e5; } .sw.dm-c3 { color: #64748b; } .sw.dm-c4 { color: #65a30d; }
+  .add-dom { margin-top: 6px; }
   .sw.dm-cio { color: var(--navy); } .sw.dm-ciso { color: #dc2626; } .sw.dm-data { color: #7c3aed; } .sw.dm-ea { color: #0891b2; } .sw.dm-io { color: #ea580c; }
   .eyebrow { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); margin-bottom: 4px; }
   .camp-grid { display: grid; grid-template-columns: minmax(0, 1fr) 248px; gap: 28px; align-items: start; margin-top: 22px; }
@@ -330,6 +334,22 @@
   </div>
 </form></dialog>
 
+<dialog id="domDlg">
+  <form id="domForm" method="dialog">
+    <h3 id="domDlgTitle">New campaign domain</h3>
+    <div class="fgrid">
+      <label class="full">Name<input name="label" required maxlength="40" placeholder="e.g. Digital & CX"></label>
+      <label class="full">Auto-tag job titles containing (optional)<input name="keywords" placeholder="e.g. digital, CX, customer experience"></label>
+      <p class="full hint-text">Separate words with commas. Leave blank to tag people by hand only.</p>
+    </div>
+    <div class="dlg-actions">
+      <button type="button" class="btn danger" id="delDom">Delete</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="cancelDom">Cancel</button>
+      <button class="btn primary">Save</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="acctDlg"><form method="dialog" id="acctForm">
   <h3>Account settings</h3>
   <div class="fgrid">

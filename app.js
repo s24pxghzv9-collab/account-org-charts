@@ -12,7 +12,12 @@
     { id: "EA", label: "Enterprise architecture", short: "EA", cls: "dm-ea", re: /architect/i },
     { id: "I&O", label: "I&O", cls: "dm-io", re: /infrastructure|cloud|it operations|operations, core|technical services|service delivery|workplace|hosting|network|chief technology officer|\bcto\b/i },
   ];
-  const DM = Object.fromEntries(DOMAINS.map(d => [d.id, d]));
+  // Custom domains live in state.customDomains: { id, label, keywords } (keywords = comma-separated title words)
+  const CUSTOM_CLS = ["dm-c0", "dm-c1", "dm-c2", "dm-c3", "dm-c4"];
+  const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const kwRe = kw => { const w = String(kw || "").split(",").map(x => x.trim()).filter(Boolean); return w.length ? new RegExp(w.map(x => "\\b" + reEsc(x)).join("|"), "i") : null; };
+  const doms = () => [...DOMAINS, ...(state.customDomains || []).map((d, i) => ({ ...d, cls: CUSTOM_CLS[i % CUSTOM_CLS.length], re: kwRe(d.keywords), custom: true }))];
+  const dm = id => doms().find(d => d.id === id);
   const uid = () => Math.random().toString(36).slice(2, 10);
 
   // ---------- icons ----------
@@ -77,7 +82,7 @@
   const hash = decodeURIComponent(location.hash.slice(1)), inCamp = hash.startsWith("campaign");
   const ui = {
     mode: inCamp ? "campaign" : "account", acct: inCamp ? "" : hash, view: "chart", sel: null, q: "",
-    camp: { domains: inCamp && DM[hash.slice(9)] ? [hash.slice(9)] : [], accts: [], q: "" },
+    camp: { domains: inCamp && dm(hash.slice(9)) ? [hash.slice(9)] : [], accts: [], q: "" },
   };
   const cur = () => state.accounts.find(a => a.id === ui.acct) || state.accounts[0];
   const person = id => { for (const a of state.accounts) { const p = a.people.find(p => p.id === id); if (p) return p; } };
@@ -86,17 +91,17 @@
 
   // ---------- domains ----------
   const inferDomains = p => {
-    const d = DOMAINS.filter(x => x.re.test(p.title || "")).map(x => x.id);
+    const d = doms().filter(x => x.re && x.re.test(p.title || "")).map(x => x.id);
     if (p.position === "leader" && !d.includes("CIO")) d.unshift("CIO");
     return d;
   };
-  const domainsOf = p => Array.isArray(p.domains) ? p.domains : inferDomains(p);
+  const domainsOf = p => Array.isArray(p.domains) ? p.domains.filter(dm) : inferDomains(p);
 
   // ---------- helpers ----------
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const safeUrl = u => { u = String(u || "").trim(); if (!u) return ""; if (!/^https?:\/\//i.test(u)) u = "https://" + u; return /^https?:\/\/[^\s"<>]+$/i.test(u) ? u : ""; };
   const tel = t => "tel:" + String(t).replace(/[^\d+]/g, "");
-  const chips = p => { const d = domainsOf(p); return d.length ? `<span class="dms">${d.map(id => `<span class="dm ${DM[id].cls}">${esc(DM[id].short || DM[id].label)}</span>`).join("")}</span>` : `<span class="none">—</span>`; };
+  const chips = p => { const d = domainsOf(p); return d.length ? `<span class="dms">${d.map(dm).map(x => `<span class="dm ${x.cls}">${esc(x.short || x.label)}</span>`).join("")}</span>` : `<span class="none">—</span>`; };
   const relOf = p => (p.rel && p.rel !== "—" ? p.rel : "");
   const statusLabel = s => `<span class="st-label"><span class="dot d-${s}"></span>${STATUS[s] || s}</span>`;
   function toast(msg) {
@@ -112,10 +117,10 @@
       `<button class="acct-item ${a === A ? "active" : ""}" data-acct="${esc(a.id)}"><span class="nm">${esc(a.name)}</span><span class="st">${a.stage === "Not started" ? "" : esc(a.stage)}</span></button>`).join("");
     document.getElementById("addAccountBtn").innerHTML = `${ic("plus")} New account`;
     const one = ui.mode === "campaign" && ui.camp.domains.length === 1 ? ui.camp.domains[0] : null;
-    document.getElementById("campList").innerHTML = DOMAINS.map(d => {
+    document.getElementById("campList").innerHTML = doms().map(d => {
       const n = state.accounts.reduce((s, a) => s + a.people.filter(p => domainsOf(p).includes(d.id)).length, 0);
       return `<button class="acct-item camp-item ${one === d.id ? "active" : ""}" data-camp="${esc(d.id)}"><span class="sw ${d.cls}"></span><span class="nm">${esc(d.label)}</span><span class="st">${n}</span></button>`;
-    }).join("") + `<button class="acct-item camp-item ${ui.mode === "campaign" && !one ? "active" : ""}" data-camp=""><span class="sw sw-all"></span><span class="nm">All domains</span></button>`;
+    }).join("") + `<button class="acct-item camp-item ${ui.mode === "campaign" && !one ? "active" : ""}" data-camp=""><span class="sw sw-all"></span><span class="nm">All domains</span></button><button class="side-btn" data-newdom>${ic("plus")} New domain</button>`;
     document.getElementById("sideFoot").innerHTML = `
       <button class="side-btn" id="exportAllBtn">${ic("slides")} Export all to PowerPoint</button>
       <button class="side-btn" id="backupBtn">${ic("download")} Download backup</button>
@@ -221,7 +226,7 @@
     const C = ui.camp, { groups, domainCount, acctCount } = campData();
     const withHits = groups.filter(g => g.people.length), without = groups.filter(g => !g.people.length);
     const total = withHits.reduce((s, g) => s + g.people.length, 0);
-    const title = C.domains.length ? C.domains.map(id => DM[id].label).join(" + ") : "All domains";
+    const title = C.domains.length ? C.domains.map(id => dm(id).label).join(" + ") : "All domains";
     const li = p => safeUrl(p.linkedin);
     const table = g => `
       <section class="camp-acct">
@@ -243,6 +248,7 @@
     return `
       <div class="head">
         <div class="grow"><div class="eyebrow">Campaign</div><h1>${esc(title)}</h1><div class="sub">${total} ${total === 1 ? "person" : "people"} across ${withHits.length} of ${groups.length} accounts</div></div>
+        ${C.domains.length === 1 && dm(C.domains[0]).custom ? `<div class="actions"><button class="btn ghost" data-editdom="${esc(C.domains[0])}">${ic("edit")} Edit domain</button></div>` : ""}
       </div>
       <div class="camp-grid">
         <div class="camp-main">
@@ -252,7 +258,8 @@
         </div>
         <aside class="rail">
           <div class="rail-sec"><h5>Domains</h5>
-            ${DOMAINS.map(d => `<label class="chk-row"><input type="checkbox" data-cd="${esc(d.id)}" ${C.domains.includes(d.id) ? "checked" : ""}><span class="sw ${d.cls}"></span>${esc(d.label)}<span class="n">${domainCount(d.id)}</span></label>`).join("")}
+            ${doms().map(d => `<label class="chk-row"><input type="checkbox" data-cd="${esc(d.id)}" ${C.domains.includes(d.id) ? "checked" : ""}><span class="sw ${d.cls}"></span>${esc(d.label)}<span class="n">${domainCount(d.id)}</span></label>`).join("")}
+            <button class="link-btn add-dom" data-newdom>${ic("plus")} New domain</button>
           </div>
           <div class="rail-sec"><h5>Accounts</h5>
             ${state.accounts.map(a => `<label class="chk-row"><input type="checkbox" data-ca="${esc(a.id)}" ${C.accts.includes(a.id) ? "checked" : ""}>${esc(a.name)}<span class="n">${acctCount(a)}</span></label>`).join("")}
@@ -269,11 +276,11 @@
   function campCsv() {
     const rows = [["Account", "Name", "Title", "Domains", "Role on chart", "Relationship", "Validation", "Email", "Phone", "LinkedIn"]];
     for (const g of campData().groups) for (const p of g.people)
-      rows.push([g.a.name, p.name, p.title, domainsOf(p).join("; "), POS[p.position], relOf(p), STATUS[p.status], p.email, p.phone, p.linkedin]);
+      rows.push([g.a.name, p.name, p.title, domainsOf(p).map(id => dm(id).label).join("; "), POS[p.position], relOf(p), STATUS[p.status], p.email, p.phone, p.linkedin]);
     const cell = v => { v = String(v ?? ""); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; };
     const blob = new Blob(["\ufeff" + rows.map(r => r.map(cell).join(",")).join("\r\n")], { type: "text/csv" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-    const tag = ui.camp.domains.length ? ui.camp.domains.join(" + ").replace(/[\/&]/g, "-") : "All domains";
+    const tag = ui.camp.domains.length ? ui.camp.domains.map(id => dm(id).label).join(" + ").replace(/[\\/:*?"<>|&]/g, "-") : "All domains";
     a.download = `Campaign ${tag} ${new Date().toISOString().slice(0, 10)}.csv`; a.click();
     toast(`${rows.length - 1} contacts exported`);
   }
@@ -320,7 +327,7 @@
     document.getElementById("scrim").classList.toggle("on", !!p);
     d.classList.toggle("open", !!p);
     if (!p) return;
-    const li = safeUrl(p.linkedin), A = acctOf(p), mine = Array.isArray(p.domains), doms = domainsOf(p);
+    const li = safeUrl(p.linkedin), A = acctOf(p), mine = Array.isArray(p.domains), tagged = domainsOf(p);
     const contacts = [
       p.email && `${ic("mail")}<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>`,
       p.phone && `${ic("phone")}<a href="${esc(tel(p.phone))}">${esc(p.phone)}</a>`,
@@ -340,8 +347,8 @@
           <textarea class="note-area" id="pNote" placeholder="Notes on this person…">${esc(p.note)}</textarea>
         </div>
         <div class="sec"><h5>Campaign domains</h5>
-          <div class="seg dseg">${DOMAINS.map(x => `<button class="${doms.includes(x.id) ? "on" : ""}" data-dom="${esc(x.id)}">${esc(x.label)}</button>`).join("")}</div>
-          <div class="dm-note">${mine ? `Tagged by you · <button class="link-btn" id="domReset">Reset to suggested</button>` : "Suggested from job title. Click to correct."}</div>
+          <div class="seg dseg">${doms().map(x => `<button class="${tagged.includes(x.id) ? "on" : ""}" data-dom="${esc(x.id)}">${esc(x.label)}</button>`).join("")}</div>
+          <div class="dm-note">${mine ? `Tagged by you · <button class="link-btn" id="domReset">Reset to suggested</button>` : "Suggested from job title. Click to correct."} · <button class="link-btn" data-newdom="tag">New domain</button></div>
         </div>
         <div class="sec"><h5>Contact</h5>
           ${contacts.length ? `<div class="kv">${contacts.join("")}</div>` : `<button class="btn" id="drAddContact">${ic("plus")} Add contact details</button>`}
@@ -416,6 +423,39 @@
     A.people = seedPeople(ACCOUNTS.find(x => x.id === A.id)); ui.sel = null; save(); aDlg.close(); render();
   };
 
+  // ---------- custom domain dialog ----------
+  const dDlg = document.getElementById("domDlg"), dForm = document.getElementById("domForm");
+  let domEdit = null;
+  function openDomain(id, tagPerson) {
+    const d = id && (state.customDomains || []).find(x => x.id === id);
+    domEdit = { d, tagPerson };
+    document.getElementById("domDlgTitle").textContent = d ? "Edit domain" : "New campaign domain";
+    dForm.elements.label.value = d ? d.label : ""; dForm.elements.keywords.value = d ? d.keywords || "" : "";
+    document.getElementById("delDom").style.display = d ? "" : "none";
+    dDlg.showModal(); dForm.elements.label.focus();
+  }
+  dForm.addEventListener("submit", () => {
+    const label = dForm.elements.label.value.trim(), keywords = dForm.elements.keywords.value.trim();
+    if (!label) return;
+    let { d, tagPerson } = domEdit;
+    if (d) Object.assign(d, { label, keywords });
+    else {
+      d = { id: "c_" + uid(), label, keywords }; (state.customDomains ||= []).push(d);
+      if (tagPerson) tagPerson.domains = [...domainsOf(tagPerson), d.id];
+      else { ui.mode = "campaign"; ui.camp = { domains: [d.id], accts: [], q: "" }; ui.sel = null; setHash(); }
+    }
+    save(); render();
+  });
+  document.getElementById("cancelDom").onclick = () => dDlg.close();
+  document.getElementById("delDom").onclick = () => {
+    const d = domEdit.d;
+    if (!confirm(`Delete the ${d.label} domain? People tagged with it keep their other tags.`)) return;
+    state.customDomains = state.customDomains.filter(x => x !== d);
+    for (const a of state.accounts) for (const p of a.people) if (Array.isArray(p.domains)) p.domains = p.domains.filter(x => x !== d.id);
+    ui.camp.domains = ui.camp.domains.filter(x => x !== d.id); setHash();
+    save(); dDlg.close(); render();
+  };
+
   // ---------- export / backup ----------
   async function doExport(accts) {
     const date = new Date().toISOString().slice(0, 10);
@@ -450,8 +490,10 @@
     if ((el = c("[data-camp]"))) { ui.mode = "campaign"; ui.camp = { domains: el.dataset.camp ? [el.dataset.camp] : [], accts: [], q: "" }; ui.sel = null; setHash(); document.querySelector(".main").scrollTop = 0; return render(); }
     if ((el = c("[data-dom]"))) {
       const p = person(ui.sel), id = el.dataset.dom, d = domainsOf(p);
-      p.domains = DOMAINS.map(x => x.id).filter(x => x === id ? !d.includes(x) : d.includes(x)); save(); return render();
+      p.domains = doms().map(x => x.id).filter(x => x === id ? !d.includes(x) : d.includes(x)); save(); return render();
     }
+    if ((el = c("[data-newdom]"))) return openDomain(null, el.dataset.newdom === "tag" ? person(ui.sel) : null);
+    if ((el = c("[data-editdom]"))) return openDomain(el.dataset.editdom);
     if (c("#domReset")) { delete person(ui.sel).domains; save(); return render(); }
     if (c("#campCsv")) return campCsv();
     if (c("#campEmails")) return campEmails();
@@ -481,7 +523,7 @@
     else if (t.dataset.cd || t.dataset.ca) {
       const list = t.dataset.cd ? ui.camp.domains : ui.camp.accts, v = t.dataset.cd || t.dataset.ca;
       if (t.checked) list.push(v); else list.splice(list.indexOf(v), 1);
-      if (t.dataset.cd) ui.camp.domains = DOMAINS.map(x => x.id).filter(x => list.includes(x));
+      if (t.dataset.cd) ui.camp.domains = doms().map(x => x.id).filter(x => list.includes(x));
       setHash(); render();
     }
   });
